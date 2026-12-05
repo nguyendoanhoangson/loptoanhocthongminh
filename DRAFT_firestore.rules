@@ -1,0 +1,307 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) ||
+             existsAfter(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Blueprint Validation Helpers
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'avatarId', 'xp', 'unlockedLevels',
+        'bestStreak', 'totalAnswered', 'totalCorrect', 'reviewCompletedCount',
+        'theme', 'soundEnabled', 'reducedMotion', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'avatarId', 'xp', 'unlockedLevels',
+        'bestStreak', 'totalAnswered', 'totalCorrect', 'reviewCompletedCount',
+        'theme', 'soundEnabled', 'reducedMotion',
+        'characterGender', 'wardrobeHat', 'wardrobeOutfit', 'wardrobeAccessory',
+        'wardrobeHairColor', 'activeSubject', 'activeBackground', 'activeServerName',
+        'gameName', 'gameLogoId',
+        'createdAt', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() <= 128 && data.uid == userId &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64 &&
+      data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 32 &&
+      data.xp is int && data.xp >= 0 && data.xp <= 1000000 &&
+      data.unlockedLevels is int && data.unlockedLevels >= 1 && data.unlockedLevels <= 300 &&
+      data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 10000 &&
+      data.totalAnswered is int && data.totalAnswered >= 0 && data.totalAnswered <= 1000000 &&
+      data.totalCorrect is int && data.totalCorrect >= 0 && data.totalCorrect <= data.totalAnswered &&
+      data.reviewCompletedCount is int && data.reviewCompletedCount >= 0 && data.reviewCompletedCount <= 1000000 &&
+      data.theme is string && data.theme.size() <= 10 && (data.theme == 'light' || data.theme == 'dark' || data.theme == 'modern') &&
+      data.soundEnabled is bool &&
+      data.reducedMotion is bool &&
+      (!('characterGender' in data) || (data.characterGender is string && data.characterGender.size() <= 16 && (data.characterGender == 'boy' || data.characterGender == 'girl' || data.characterGender == 'unset'))) &&
+      (!('wardrobeHat' in data) || (data.wardrobeHat is string && data.wardrobeHat.size() >= 1 && data.wardrobeHat.size() <= 32)) &&
+      (!('wardrobeOutfit' in data) || (data.wardrobeOutfit is string && data.wardrobeOutfit.size() >= 1 && data.wardrobeOutfit.size() <= 32)) &&
+      (!('wardrobeAccessory' in data) || (data.wardrobeAccessory is string && data.wardrobeAccessory.size() >= 1 && data.wardrobeAccessory.size() <= 32)) &&
+      (!('wardrobeHairColor' in data) || (data.wardrobeHairColor is string && data.wardrobeHairColor.size() >= 1 && data.wardrobeHairColor.size() <= 32)) &&
+      (!('activeSubject' in data) || (data.activeSubject is string && data.activeSubject.size() >= 1 && data.activeSubject.size() <= 32)) &&
+      (!('activeBackground' in data) || (data.activeBackground is string && data.activeBackground.size() >= 1 && data.activeBackground.size() <= 32)) &&
+      (!('activeServerName' in data) || (data.activeServerName is string && data.activeServerName.size() >= 1 && data.activeServerName.size() <= 64)) &&
+      (!('gameName' in data) || (data.gameName is string && data.gameName.size() >= 1 && data.gameName.size() <= 40)) &&
+      (!('gameLogoId' in data) || (data.gameLogoId is string && data.gameLogoId.size() >= 1 && data.gameLogoId.size() <= 32)) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt']) &&
+      data.keys().hasOnly(['uid', 'email', 'createdAt']) &&
+      data.uid is string && data.uid.size() <= 128 && data.uid == userId &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 256 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidLevelProgress(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'levelId', 'worldId', 'stars', 'bestScore',
+        'completed', 'firstCompletedBonusClaimed', 'firstThreeStarsBonusClaimed',
+        'attempts', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'levelId', 'worldId', 'stars', 'bestScore',
+        'completed', 'firstCompletedBonusClaimed', 'firstThreeStarsBonusClaimed',
+        'attempts', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() <= 128 && data.uid == userId &&
+      data.levelId is int && data.levelId >= 1 && data.levelId <= 300 &&
+      data.worldId is int && data.worldId >= 1 && data.worldId <= 30 &&
+      data.stars is int && data.stars >= 0 && data.stars <= 3 &&
+      data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 10 &&
+      data.completed is bool &&
+      data.firstCompletedBonusClaimed is bool &&
+      data.firstThreeStarsBonusClaimed is bool &&
+      data.attempts is int && data.attempts >= 1 && data.attempts <= 100000 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMistakeEntry(data, userId, questionId) {
+      return data.keys().hasAll([
+        'uid', 'questionId', 'worldId', 'levelId', 'topic',
+        'difficulty', 'wrongCount', 'mastered', 'lastWrongOption', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'questionId', 'worldId', 'levelId', 'topic',
+        'difficulty', 'wrongCount', 'mastered', 'lastWrongOption', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() <= 128 && data.uid == userId &&
+      data.questionId is string && data.questionId.size() <= 64 && data.questionId == questionId &&
+      data.worldId is int && data.worldId >= 1 && data.worldId <= 30 &&
+      data.levelId is int && data.levelId >= 1 && data.levelId <= 300 &&
+      data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 128 &&
+      data.difficulty is string && data.difficulty.size() >= 1 && data.difficulty.size() <= 32 &&
+      data.wrongCount is int && data.wrongCount >= 1 && data.wrongCount <= 100000 &&
+      data.mastered is bool &&
+      data.lastWrongOption is int && data.lastWrongOption >= 0 && data.lastWrongOption <= 3 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMatchHistory(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'levelId', 'worldId', 'score', 'totalQuestions',
+        'starsEarned', 'xpEarned', 'passed', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'levelId', 'worldId', 'score', 'totalQuestions',
+        'starsEarned', 'xpEarned', 'passed', 'createdAt'
+      ]) &&
+      data.uid is string && data.uid.size() <= 128 && data.uid == userId &&
+      data.levelId is int && data.levelId >= 1 && data.levelId <= 300 &&
+      data.worldId is int && data.worldId >= 1 && data.worldId <= 30 &&
+      data.score is int && data.score >= 0 && data.score <= 10 &&
+      data.totalQuestions is int && data.totalQuestions == 10 &&
+      data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 3 &&
+      data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 500 &&
+      data.passed is bool &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+        'uid', 'displayName', 'characterGender', 'wardrobeHat', 'wardrobeOutfit',
+        'bestScore', 'totalScore', 'bestStreak', 'gamesPlayed', 'favoriteGameId', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'displayName', 'characterGender', 'wardrobeHat', 'wardrobeOutfit',
+        'bestScore', 'totalScore', 'bestStreak', 'gamesPlayed', 'favoriteGameId', 'updatedAt'
+      ]) &&
+      data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == userId &&
+      data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 64 &&
+      data.characterGender is string && data.characterGender.size() <= 16 &&
+      (data.characterGender == 'boy' || data.characterGender == 'girl' || data.characterGender == 'unset') &&
+      data.wardrobeHat is string && data.wardrobeHat.size() >= 1 && data.wardrobeHat.size() <= 32 &&
+      data.wardrobeOutfit is string && data.wardrobeOutfit.size() >= 1 && data.wardrobeOutfit.size() <= 32 &&
+      data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 1000000 &&
+      data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 100000000 &&
+      data.bestStreak is int && data.bestStreak >= 0 && data.bestStreak <= 1000 &&
+      data.gamesPlayed is int && data.gamesPlayed >= 1 && data.gamesPlayed <= 100000 &&
+      data.favoriteGameId is string && data.favoriteGameId.size() >= 1 && data.favoriteGameId.size() <= 32 &&
+      data.updatedAt is timestamp;
+    }
+
+    // Collection: /users/{userId}
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().createdAt == request.time &&
+                       incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().uid == existing().uid &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt == request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'xp', 'unlockedLevels',
+                         'bestStreak', 'totalAnswered', 'totalCorrect',
+                         'reviewCompletedCount', 'theme', 'soundEnabled',
+                         'reducedMotion', 'characterGender', 'wardrobeHat',
+                         'wardrobeOutfit', 'wardrobeAccessory', 'wardrobeHairColor',
+                         'activeSubject', 'activeBackground', 'activeServerName',
+                         'gameName', 'gameLogoId',
+                         'updatedAt'
+                       ]);
+      allow delete: if false;
+
+      // Subcollection: /users/{userId}/private/{infoId}
+      match /private/{infoId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(infoId);
+        allow list: if false;
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(infoId) &&
+                         infoId == 'info' &&
+                         isValidUserPrivateInfo(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         parentUserExists(userId);
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // Subcollection: /users/{userId}/levels/{levelDocId}
+      match /levels/{levelDocId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(levelDocId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(levelDocId) &&
+                         isValidLevelProgress(incoming(), userId) &&
+                         incoming().updatedAt == request.time &&
+                         parentUserExists(userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(levelDocId) &&
+                         isValidLevelProgress(incoming(), userId) &&
+                         incoming().uid == existing().uid &&
+                         incoming().levelId == existing().levelId &&
+                         incoming().worldId == existing().worldId &&
+                         incoming().updatedAt == request.time &&
+                         (!existing().firstCompletedBonusClaimed || incoming().firstCompletedBonusClaimed == true) &&
+                         (!existing().firstThreeStarsBonusClaimed || incoming().firstThreeStarsBonusClaimed == true) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'stars', 'bestScore', 'completed',
+                           'firstCompletedBonusClaimed', 'firstThreeStarsBonusClaimed',
+                           'attempts', 'updatedAt'
+                         ]) &&
+                         parentUserExists(userId);
+        allow delete: if false;
+      }
+
+      // Subcollection: /users/{userId}/mistakes/{questionId}
+      match /mistakes/{questionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(questionId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(questionId) &&
+                         isValidMistakeEntry(incoming(), userId, questionId) &&
+                         incoming().updatedAt == request.time &&
+                         parentUserExists(userId);
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(questionId) &&
+                         isValidMistakeEntry(incoming(), userId, questionId) &&
+                         incoming().uid == existing().uid &&
+                         incoming().questionId == existing().questionId &&
+                         incoming().worldId == existing().worldId &&
+                         incoming().levelId == existing().levelId &&
+                         incoming().updatedAt == request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'wrongCount', 'mastered', 'lastWrongOption', 'updatedAt'
+                         ]) &&
+                         parentUserExists(userId);
+        allow delete: if false;
+      }
+
+      // Subcollection: /users/{userId}/history/{historyId}
+      match /history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(historyId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(historyId) &&
+                         isValidMatchHistory(incoming(), userId) &&
+                         incoming().createdAt == request.time &&
+                         parentUserExists(userId);
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    // Collection: /leaderboard/{userId}
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && existing().bestScore >= 0;
+      allow list: if resource.data.bestScore >= 0;
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       incoming().updatedAt == request.time &&
+                       parentUserExists(userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       incoming().uid == existing().uid &&
+                       incoming().updatedAt == request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'characterGender', 'wardrobeHat', 'wardrobeOutfit',
+                         'bestScore', 'totalScore', 'bestStreak', 'gamesPlayed',
+                         'favoriteGameId', 'updatedAt'
+                       ]) &&
+                       parentUserExists(userId);
+      allow delete: if false;
+    }
+  }
+}

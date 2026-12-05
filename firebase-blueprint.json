@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public and game progress profile for an EduQuest player.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the explorer.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "avatarId": {
+          "type": "string",
+          "description": "Selected avatar identifier.",
+          "maxLength": 32
+        },
+        "xp": {
+          "type": "number",
+          "description": "Total accumulated experience points."
+        },
+        "unlockedLevels": {
+          "type": "number",
+          "description": "Highest unlocked global level index (1 to 100)."
+        },
+        "bestStreak": {
+          "type": "number",
+          "description": "Highest consecutive correct answers streak."
+        },
+        "totalAnswered": {
+          "type": "number",
+          "description": "Total number of questions answered."
+        },
+        "totalCorrect": {
+          "type": "number",
+          "description": "Total number of questions answered correctly."
+        },
+        "reviewCompletedCount": {
+          "type": "number",
+          "description": "Total mistake questions reviewed and mastered."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark", "modern"],
+          "maxLength": 10
+        },
+        "soundEnabled": {
+          "type": "boolean"
+        },
+        "reducedMotion": {
+          "type": "boolean"
+        },
+        "characterGender": {
+          "type": "string",
+          "enum": ["pi", "robot", "mun", "beo", "nam", "boy", "girl", "unset"],
+          "maxLength": 16
+        },
+        "wardrobeHat": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "wardrobeOutfit": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "wardrobeAccessory": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "wardrobeHairColor": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "activeSubject": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "activeBackground": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "activeServerName": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "gameName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "gameLogoId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "customBrandAvatar": {
+          "type": "string",
+          "description": "Optional compressed custom brand logo data URL.",
+          "maxLength": 65536
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "avatarId",
+        "xp",
+        "unlockedLevels",
+        "bestStreak",
+        "totalAnswered",
+        "totalCorrect",
+        "reviewCompletedCount",
+        "theme",
+        "soundEnabled",
+        "reducedMotion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII storage for the user account.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Progress record for a specific level (1-100) belonging to a user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "number"
+        },
+        "worldId": {
+          "type": "number"
+        },
+        "stars": {
+          "type": "number"
+        },
+        "bestScore": {
+          "type": "number"
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "firstCompletedBonusClaimed": {
+          "type": "boolean"
+        },
+        "firstThreeStarsBonusClaimed": {
+          "type": "boolean"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "levelId",
+        "worldId",
+        "stars",
+        "bestScore",
+        "completed",
+        "firstCompletedBonusClaimed",
+        "firstThreeStarsBonusClaimed",
+        "attempts",
+        "updatedAt"
+      ]
+    },
+    "MistakeEntry": {
+      "title": "MistakeEntry",
+      "description": "A record in the player's Smart Mistake Notebook (Sổ tay lỗi sai).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "worldId": {
+          "type": "number"
+        },
+        "levelId": {
+          "type": "number"
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "difficulty": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "wrongCount": {
+          "type": "number"
+        },
+        "mastered": {
+          "type": "boolean"
+        },
+        "lastWrongOption": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "questionId",
+        "worldId",
+        "levelId",
+        "topic",
+        "difficulty",
+        "wrongCount",
+        "mastered",
+        "lastWrongOption",
+        "updatedAt"
+      ]
+    },
+    "MatchHistoryEntry": {
+      "title": "MatchHistoryEntry",
+      "description": "History record of a completed quiz session.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelId": {
+          "type": "number"
+        },
+        "worldId": {
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "starsEarned": {
+          "type": "number"
+        },
+        "xpEarned": {
+          "type": "number"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "levelId",
+        "worldId",
+        "score",
+        "totalQuestions",
+        "starsEarned",
+        "xpEarned",
+        "passed",
+        "createdAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public arcade mini-games leaderboard record for a player (no PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "characterGender": {
+          "type": "string",
+          "enum": ["pi", "robot", "mun", "beo", "nam", "boy", "girl", "unset"],
+          "maxLength": 16
+        },
+        "wardrobeHat": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "wardrobeOutfit": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "bestScore": {
+          "type": "number"
+        },
+        "totalScore": {
+          "type": "number"
+        },
+        "bestStreak": {
+          "type": "number"
+        },
+        "gamesPlayed": {
+          "type": "number"
+        },
+        "favoriteGameId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "characterGender",
+        "wardrobeHat",
+        "wardrobeOutfit",
+        "bestScore",
+        "totalScore",
+        "bestStreak",
+        "gamesPlayed",
+        "favoriteGameId",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores user game profile, XP, settings, and overall counters."
+    },
+    "/users/{userId}/private/{infoId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Isolated PII storage for user email."
+    },
+    "/users/{userId}/levels/{levelDocId}": {
+      "schema": { "$ref": "#/entities/LevelProgress" },
+      "description": "Stores stars, best score, and bonus claim flags per level."
+    },
+    "/users/{userId}/mistakes/{questionId}": {
+      "schema": { "$ref": "#/entities/MistakeEntry" },
+      "description": "Stores mistake notebook records for questions answered incorrectly."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/MatchHistoryEntry" },
+      "description": "Stores quiz match history logs for analytics."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public arcade game leaderboard rankings without PII."
+    }
+  }
+}

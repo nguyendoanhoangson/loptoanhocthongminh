@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix EduQuest — Hành Trình Chinh Phục Tri Thức",
+  "description": "Trò chơi phiêu lưu học tập môn Khoa học tự nhiên lớp 7 với bản đồ 10 vùng đất, 100 màn chơi và ngân hàng 1.000 câu hỏi trắc nghiệm chuẩn Chương trình GDPT 2018.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
